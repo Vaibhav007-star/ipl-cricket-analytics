@@ -8,6 +8,147 @@ const COLORS = {
   wicket: 0xef4444,
 };
 
+function createTurfTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d");
+
+  const cx = 512;
+  const cy = 512;
+  ctx.fillStyle = "#0a5334";
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  // Radial mowing rings
+  for (let r = 480; r > 40; r -= 44) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = (Math.floor(r / 44) % 2 === 0) ? "#0b5e3b" : "#08492d";
+    ctx.fill();
+  }
+
+  // Subtle vertical grass mowing stripes
+  ctx.globalAlpha = 0.08;
+  for (let x = 0; x < 1024; x += 32) {
+    if ((x / 32) % 2 === 0) {
+      ctx.fillStyle = "#34d399";
+      ctx.fillRect(x, 0, 16, 1024);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 30-yard dashed inner circle
+  ctx.strokeStyle = "rgba(241, 245, 249, 0.72)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 165, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPitchTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 1024;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#c9ab81";
+  ctx.fillRect(0, 0, 256, 1024);
+
+  // Subtle rolled clay texture
+  ctx.fillStyle = "rgba(120, 80, 40, 0.08)";
+  for (let i = 0; i < 600; i++) {
+    ctx.fillRect(Math.random() * 256, Math.random() * 1024, 3, 6);
+  }
+
+  // White crease markings
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 5;
+
+  // Popping & bowling creases at both ends
+  [75, 130, 894, 949].forEach((y) => {
+    ctx.beginPath();
+    ctx.moveTo(14, y);
+    ctx.lineTo(242, y);
+    ctx.stroke();
+  });
+
+  // Return creases & wide lines
+  [36, 220].forEach((x) => {
+    ctx.beginPath();
+    ctx.moveTo(x, 45);
+    ctx.lineTo(x, 155);
+    ctx.moveTo(x, 869);
+    ctx.lineTo(x, 979);
+    ctx.stroke();
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCrowdTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#0b1623";
+  ctx.fillRect(0, 0, 1024, 256);
+
+  const palette = ["#f59e0b", "#38bdf8", "#ef4444", "#10b981", "#e2e8f0", "#a855f7"];
+  for (let row = 10; row < 248; row += 12) {
+    ctx.fillStyle = "rgba(255,255,255,0.04)";
+    ctx.fillRect(0, row + 6, 1024, 2);
+    for (let col = 4; col < 1024; col += 8) {
+      if (Math.random() > 0.22) {
+        ctx.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+        ctx.globalAlpha = 0.45 + Math.random() * 0.45;
+        ctx.fillRect(col, row, 4, 5);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(6, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createLedRibbonTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 1024, 0);
+  grad.addColorStop(0, "#042f2e");
+  grad.addColorStop(0.5, "#0c4a6e");
+  grad.addColorStop(1, "#451a03");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 64);
+
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 24px sans-serif";
+  ctx.textBaseline = "middle";
+  const text = "IPL ANALYTICS   •   3D WAGON WHEEL   •   LIVE TELEMETRY   •   ";
+  ctx.fillText(text + text, 16, 32);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class Stadium3D {
   constructor(containerEl, tooltipEl, onSelectShot) {
     this.container = containerEl;
@@ -15,14 +156,14 @@ export class Stadium3D {
     this.onSelectShot = onSelectShot;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x03070b);
-    this.scene.fog = new THREE.FogExp2(0x03070b, 0.0028);
+    this.scene.background = new THREE.Color(0x03070c);
+    this.scene.fog = new THREE.FogExp2(0x03070c, 0.0022);
 
     const width = containerEl.clientWidth || 800;
-    const height = containerEl.clientHeight || 480;
+    const height = containerEl.clientHeight || 520;
 
-    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 600);
-    this.camera.position.set(0, 62, 118);
+    this.camera = new THREE.PerspectiveCamera(44, width / height, 0.5, 650);
+    this.camera.position.set(0, 56, 118);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(width, height);
@@ -32,11 +173,11 @@ export class Stadium3D {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    this.controls.minDistance = 28;
-    this.controls.maxDistance = 210;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    this.controls.minDistance = 26;
+    this.controls.maxDistance = 220;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.6;
+    this.controls.autoRotateSpeed = 0.55;
 
     this.shotsGroup = new THREE.Group();
     this.scene.add(this.shotsGroup);
@@ -46,6 +187,7 @@ export class Stadium3D {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.animProgress = 1;
+    this.ledTex = null;
 
     this._buildLights();
     this._buildStadium();
@@ -54,125 +196,140 @@ export class Stadium3D {
   }
 
   _buildLights() {
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.7);
+    const ambient = new THREE.AmbientLight(0xdbeafe, 0.85);
     this.scene.add(ambient);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    dirLight.position.set(45, 95, 55);
-    this.scene.add(dirLight);
+    const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+    sun.position.set(45, 105, 55);
+    this.scene.add(sun);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
-    rimLight.position.set(-60, 40, -60);
-    this.scene.add(rimLight);
+    const fill = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    fill.position.set(-65, 45, -65);
+    this.scene.add(fill);
   }
 
   _buildStadium() {
-    // Outer turf
-    const groundGeo = new THREE.CircleGeometry(96, 72);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x0b4f33,
-      roughness: 0.9,
-      metalness: 0.05,
+    // Textured emerald outfield
+    const turfGeo = new THREE.CircleGeometry(94, 80);
+    const turfMat = new THREE.MeshStandardMaterial({
+      map: createTurfTexture(),
+      roughness: 0.88,
+      metalness: 0.04,
     });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    this.scene.add(ground);
-
-    // Mowing rings for realistic turf look
-    [22, 42, 62].forEach((radius, idx) => {
-      const ringGeo = new THREE.RingGeometry(radius, radius + 9, 64);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: idx % 2 === 0 ? 0x0e5e3d : 0x09442b,
-        side: THREE.DoubleSide,
-      });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.02;
-      this.scene.add(ring);
-    });
-
-    // 30-yard inner circle
-    const innerGeo = new THREE.RingGeometry(29.8, 30.2, 64);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide, opacity: 0.55, transparent: true });
-    const innerCircle = new THREE.Mesh(innerGeo, lineMat);
-    innerCircle.rotation.x = -Math.PI / 2;
-    innerCircle.position.y = 0.05;
-    this.scene.add(innerCircle);
+    const turf = new THREE.Mesh(turfGeo, turfMat);
+    turf.rotation.x = -Math.PI / 2;
+    this.scene.add(turf);
 
     // Boundary rope (75m)
-    const boundaryGeo = new THREE.TorusGeometry(75, 0.45, 10, 96);
-    const boundaryMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, roughness: 0.4 });
+    const boundaryGeo = new THREE.TorusGeometry(75, 0.45, 12, 100);
+    const boundaryMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0x92400e,
+      roughness: 0.35,
+    });
     const boundary = new THREE.Mesh(boundaryGeo, boundaryMat);
     boundary.rotation.x = Math.PI / 2;
-    boundary.position.y = 0.3;
+    boundary.position.y = 0.32;
     this.scene.add(boundary);
 
-    // 22-yard cricket pitch
-    const pitchGeo = new THREE.PlaneGeometry(3.4, 21);
-    const pitchMat = new THREE.MeshStandardMaterial({ color: 0xc8a97e, roughness: 0.85 });
+    // 22-yard textured cricket pitch
+    const pitchGeo = new THREE.PlaneGeometry(3.6, 21.5);
+    const pitchMat = new THREE.MeshStandardMaterial({
+      map: createPitchTexture(),
+      roughness: 0.82,
+    });
     const pitch = new THREE.Mesh(pitchGeo, pitchMat);
     pitch.rotation.x = -Math.PI / 2;
     pitch.position.y = 0.06;
     this.scene.add(pitch);
 
-    // Stumps at both ends
+    // Stumps + Bails at both ends
+    const stumpMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
     [-9.5, 9.5].forEach((zPos) => {
-      for (let s = -0.25; s <= 0.25; s += 0.25) {
-        const stumpGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8);
-        const stumpMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7 });
-        const stump = new THREE.Mesh(stumpGeo, stumpMat);
+      for (let s = -0.26; s <= 0.26; s += 0.26) {
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), stumpMat);
         stump.position.set(s, 0.48, zPos);
         this.scene.add(stump);
       }
+      const bail = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.05), stumpMat);
+      bail.position.set(0, 0.94, zPos);
+      this.scene.add(bail);
     });
 
-    // Stadium bowl stands (lower & upper tiers)
-    const lowerStandGeo = new THREE.CylinderGeometry(102, 86, 13, 64, 1, true);
-    const lowerStandMat = new THREE.MeshStandardMaterial({
-      color: 0x102030,
-      side: THREE.DoubleSide,
-      roughness: 0.8,
-    });
-    const lowerStand = new THREE.Mesh(lowerStandGeo, lowerStandMat);
-    lowerStand.position.y = 6.5;
+    // LED Perimeter Advertising Ring
+    this.ledTex = createLedRibbonTexture();
+    const ledGeo = new THREE.CylinderGeometry(86, 86, 2.4, 80, 1, true);
+    const ledMat = new THREE.MeshBasicMaterial({ map: this.ledTex, side: THREE.DoubleSide });
+    const ledRing = new THREE.Mesh(ledGeo, ledMat);
+    ledRing.position.y = 1.2;
+    this.scene.add(ledRing);
+
+    // Stepped Crowd Stands (Lower + Upper Bowl)
+    const crowdTex = createCrowdTexture();
+    const lowerStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(102, 87, 13, 80, 1, true),
+      new THREE.MeshStandardMaterial({ map: crowdTex, side: THREE.DoubleSide, roughness: 0.85 })
+    );
+    lowerStand.position.y = 8.8;
     this.scene.add(lowerStand);
 
-    const upperStandGeo = new THREE.CylinderGeometry(114, 102, 11, 64, 1, true);
-    const upperStandMat = new THREE.MeshStandardMaterial({
-      color: 0x172b3f,
-      side: THREE.DoubleSide,
-      roughness: 0.75,
-    });
-    const upperStand = new THREE.Mesh(upperStandGeo, upperStandMat);
-    upperStand.position.y = 18.5;
+    const upperStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(116, 103, 12, 80, 1, true),
+      new THREE.MeshStandardMaterial({ map: crowdTex, side: THREE.DoubleSide, roughness: 0.8 })
+    );
+    upperStand.position.y = 21.5;
     this.scene.add(upperStand);
 
-    // Stadium roof rim
-    const roofGeo = new THREE.TorusGeometry(114, 1.4, 12, 80);
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
-    const roof = new THREE.Mesh(roofGeo, roofMat);
-    roof.rotation.x = Math.PI / 2;
-    roof.position.y = 24;
+    // Cantilevered Stadium Roof Canopy
+    const roof = new THREE.Mesh(
+      new THREE.RingGeometry(96, 118, 80),
+      new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        side: THREE.DoubleSide,
+        metalness: 0.4,
+        roughness: 0.5,
+      })
+    );
+    roof.rotation.x = -Math.PI / 2;
+    roof.position.y = 27.6;
     this.scene.add(roof);
 
-    // 4 Floodlight Towers
+    // 4 Floodlight Towers with Glowing Light Cones
     const towerAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
     towerAngles.forEach((ang) => {
-      const tx = Math.cos(ang) * 116;
-      const tz = Math.sin(ang) * 116;
+      const tx = Math.cos(ang) * 118;
+      const tz = Math.sin(ang) * 118;
 
-      const poleGeo = new THREE.CylinderGeometry(0.9, 1.5, 48, 10);
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 });
-      const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(tx, 24, tz);
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 1.6, 52, 10),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+      );
+      pole.position.set(tx, 26, tz);
       this.scene.add(pole);
 
-      const panelGeo = new THREE.BoxGeometry(8, 4.5, 1.2);
-      const panelMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-      const panel = new THREE.Mesh(panelGeo, panelMat);
-      panel.position.set(tx, 48, tz);
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, 5.2, 1.2),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+      );
+      panel.position.set(tx, 52, tz);
       panel.lookAt(0, 0, 0);
       this.scene.add(panel);
+
+      // Subtle volumetric beam cone
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(28, 60, 24, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xbae6fd,
+          transparent: true,
+          opacity: 0.035,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      cone.position.set(tx * 0.72, 30, tz * 0.72);
+      cone.lookAt(0, 0, 0);
+      cone.rotateX(Math.PI / 2);
+      this.scene.add(cone);
     });
   }
 
@@ -197,39 +354,50 @@ export class Stadium3D {
         ? COLORS.four
         : COLORS.run;
 
-      const end = new THREE.Vector3(shot.end_x, 0.3, shot.end_z);
+      const end = new THREE.Vector3(shot.end_x, 0.35, shot.end_z);
       const mid = new THREE.Vector3(
         (origin.x + end.x) * 0.5,
         shot.peak_y,
         (origin.z + end.z) * 0.5
       );
 
+      // 3D Parabolic Arc
       const curve = new THREE.QuadraticBezierCurve3(origin, mid, end);
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, shot.runs === 6 ? 0.28 : 0.17, 6, false);
-      const tubeMat = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: shot.runs === 6 ? 0.88 : 0.68,
-      });
-      const arcMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      const arcMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 26, shot.runs === 6 ? 0.32 : 0.19, 6, false),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: shot.runs === 6 ? 0.92 : 0.72,
+        })
+      );
       arcMesh.userData = { shot };
       this.shotsGroup.add(arcMesh);
       this.pickableMeshes.push(arcMesh);
 
-      // Landing marker
-      const markerGeo = new THREE.SphereGeometry(shot.runs === 6 ? 0.65 : 0.42, 10, 10);
-      const markerMat = new THREE.MeshBasicMaterial({ color });
-      const marker = new THREE.Mesh(markerGeo, markerMat);
+      // Ground projection line on turf
+      const groundPoints = [new THREE.Vector3(0, 0.1, 9.2), new THREE.Vector3(shot.end_x, 0.1, shot.end_z)];
+      const groundLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(groundPoints),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.22 })
+      );
+      this.shotsGroup.add(groundLine);
+
+      // Landing ring + sphere marker
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(shot.runs === 6 ? 0.7 : 0.45, 10, 10),
+        new THREE.MeshBasicMaterial({ color })
+      );
       marker.position.copy(end);
       marker.userData = { shot };
       this.shotsGroup.add(marker);
       this.pickableMeshes.push(marker);
 
-      // Animated ball for replay (limit to 45 balls for smooth 60fps)
       if (this.animatedBalls.length < 45) {
-        const ballGeo = new THREE.SphereGeometry(0.55, 10, 10);
-        const ballMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        const ball = new THREE.Mesh(ballGeo, ballMat);
+        const ball = new THREE.Mesh(
+          new THREE.SphereGeometry(0.58, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
         ball.position.copy(end);
         this.shotsGroup.add(ball);
         this.animatedBalls.push({ mesh: ball, curve });
@@ -249,10 +417,13 @@ export class Stadium3D {
 
   setCameraPreset(preset) {
     if (preset === "aerial") {
-      this.camera.position.set(0, 145, 18);
+      this.camera.position.set(0, 152, 16);
       this.controls.target.set(0, 0, 0);
+    } else if (preset === "bowler") {
+      this.camera.position.set(0, 14, -46);
+      this.controls.target.set(0, 3, 10);
     } else {
-      this.camera.position.set(0, 52, 112);
+      this.camera.position.set(0, 56, 118);
       this.controls.target.set(0, 4, 0);
     }
     this.controls.update();
@@ -296,7 +467,7 @@ export class Stadium3D {
 
     window.addEventListener("resize", () => {
       const w = this.container.clientWidth || 800;
-      const h = this.container.clientHeight || 480;
+      const h = this.container.clientHeight || 520;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
@@ -306,11 +477,14 @@ export class Stadium3D {
   _animate() {
     requestAnimationFrame(() => this._animate());
 
+    if (this.ledTex) {
+      this.ledTex.offset.x += 0.0008;
+    }
+
     if (this.animProgress < 1) {
-      this.animProgress = Math.min(1, this.animProgress + 0.014);
+      this.animProgress = Math.min(1, this.animProgress + 0.015);
       for (const item of this.animatedBalls) {
-        const pt = item.curve.getPointAt(this.animProgress);
-        item.mesh.position.copy(pt);
+        item.mesh.position.copy(item.curve.getPointAt(this.animProgress));
       }
     }
 

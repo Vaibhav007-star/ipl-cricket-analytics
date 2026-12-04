@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPL Cricket Analytics — 3D Stadium & EDA</title>
+  <title>IPL Cricket Analytics — Broadcast 3D Stadium & EDA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script type="importmap">
@@ -19,15 +19,21 @@
   </script>
 </head>
 <body>
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
+  <div class="ambient-orb orb-emerald"></div>
+  <div class="ambient-orb orb-gold"></div>
+  <div class="ambient-orb orb-cyan"></div>
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">IPL</div>
+      <div class="brand-badge">
+        <span>IPL</span>
+      </div>
       <div>
-        <h1>IPL Cricket Analytics</h1>
-        <p class="subtitle">Python · Pandas · SQLite EDA · Interactive 3D Stadium</p>
+        <div class="brand-title-row">
+          <h1>IPL Cricket Analytics</h1>
+          <span class="live-badge"><i class="pulse-dot"></i> Live SQLite + 3D</span>
+        </div>
+        <p class="subtitle">Python · Pandas · SQLite EDA · Broadcast 3D Stadium Telemetry</p>
       </div>
     </div>
 
@@ -39,41 +45,60 @@
         </select>
       </label>
       <label class="filter-group">
-        <span>Team</span>
+        <span>Franchise</span>
         <select id="teamFilter">
           <option value="">All 10 Franchises</option>
         </select>
       </label>
-      <button id="resetFiltersBtn" class="btn btn-ghost">Reset</button>
+      <button id="resetFiltersBtn" class="btn btn-ghost">Reset Filters</button>
     </div>
   </header>
 
   <main class="container">
     <!-- KPI Ribbon -->
     <section class="kpi-grid" id="kpiGrid">
-      <div class="kpi-card">
-        <span class="kpi-label">Matches Played</span>
+      <div class="kpi-card accent-emerald">
+        <div class="kpi-top">
+          <span class="kpi-label">Matches Played</span>
+          <span class="kpi-chip">EDA</span>
+        </div>
         <strong class="kpi-value" id="kpiMatches">—</strong>
-        <span class="kpi-sub">Avg 1st Inn: <b id="kpiAvg1st">—</b></span>
+        <span class="kpi-sub">Avg 1st Innings: <b id="kpiAvg1st">—</b></span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Total Runs</span>
+
+      <div class="kpi-card accent-cyan">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Runs Scored</span>
+          <span class="kpi-chip">SCORING</span>
+        </div>
         <strong class="kpi-value" id="kpiRuns">—</strong>
-        <span class="kpi-sub">Highest Score: <b id="kpiHighest">—</b></span>
+        <span class="kpi-sub">Highest Team Score: <b id="kpiHighest">—</b></span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Boundaries</span>
+
+      <div class="kpi-card accent-blue">
+        <div class="kpi-top">
+          <span class="kpi-label">Boundary Count</span>
+          <span class="kpi-chip">IMPACT</span>
+        </div>
         <strong class="kpi-value"><span id="kpiSixes">—</span> <small>6s</small> · <span id="kpiFours">—</span> <small>4s</small></strong>
         <span class="kpi-sub">Total Wickets: <b id="kpiWickets">—</b></span>
       </div>
-      <div class="kpi-card kpi-orange">
-        <span class="kpi-label">Orange Cap Leader</span>
-        <strong class="kpi-value" id="kpiOrangePlayer">—</strong>
+
+      <div class="kpi-card accent-gold">
+        <div class="kpi-top">
+          <span class="kpi-label">Orange Cap Leader</span>
+          <span class="kpi-chip chip-gold">BATTER</span>
+        </div>
+        <strong class="kpi-value kpi-name" id="kpiOrangePlayer">—</strong>
         <span class="kpi-sub"><b id="kpiOrangeRuns">—</b> Runs</span>
       </div>
-      <div class="kpi-card kpi-purple">
-        <span class="kpi-label">Purple Cap Leader</span>
-        <strong class="kpi-value" id="kpiPurplePlayer">—</strong>
+
+      <div class="kpi-card accent-purple">
+        <div class="kpi-top">
+          <span class="kpi-label">Purple Cap Leader</span>
+          <span class="kpi-chip chip-purple">BOWLER</span>
+        </div>
+        <strong class="kpi-value kpi-name" id="kpiPurplePlayer">—</strong>
         <span class="kpi-sub"><b id="kpiPurpleWkts">—</b> Wickets</span>
       </div>
     </section>
@@ -82,9 +107,9 @@
     <section class="card stadium-section">
       <div class="section-header">
         <div>
-          <span class="pill pill-gold">3D Interactive View</span>
+          <span class="pill pill-gold">3D Broadcast View</span>
           <h2>3D Stadium Wagon Wheel &amp; Shot Trajectory</h2>
-          <p class="muted">Drag to orbit · Scroll to zoom · Hover or click any trajectory arc to inspect the delivery</p>
+          <p class="muted">Drag to orbit · Scroll to zoom · Hover or click any 3D trajectory arc for delivery telemetry</p>
         </div>
         <div class="stadium-controls">
           <select id="batter3dFilter" aria-label="Batter filter for 3D view">
@@ -97,9 +122,12 @@
             <option value="wickets">Wickets Only</option>
             <option value="all">All Deliveries</option>
           </select>
-          <button id="btnCamBroadcast" class="btn btn-sm">Broadcast</button>
-          <button id="btnCamAerial" class="btn btn-sm">Aerial</button>
-          <button id="btnReplay3d" class="btn btn-sm btn-primary">Replay</button>
+          <div class="btn-group">
+            <button id="btnCamBroadcast" class="btn btn-sm">Broadcast</button>
+            <button id="btnCamBowler" class="btn btn-sm">Bowler End</button>
+            <button id="btnCamAerial" class="btn btn-sm">Aerial</button>
+          </div>
+          <button id="btnReplay3d" class="btn btn-sm btn-primary">Replay Shots</button>
           <button id="btnAutoRotate" class="btn btn-sm active">Auto-Orbit</button>
         </div>
       </div>
@@ -115,11 +143,15 @@
             <span><i class="dot dot-wicket"></i> Wicket</span>
           </div>
         </div>
+
         <aside class="stadium-sidebar">
-          <h3>Shot Telemetry</h3>
+          <div class="sidebar-title">
+            <h3>Shot Telemetry</h3>
+            <span class="pill">LIVE</span>
+          </div>
           <div class="telemetry-stats">
             <div class="tele-box">
-              <span>Displayed</span>
+              <span>Rendered</span>
               <strong id="teleTotal">0</strong>
             </div>
             <div class="tele-box">
@@ -136,7 +168,10 @@
             </div>
           </div>
           <div id="selectedShotCard" class="selected-shot-card">
-            <p class="muted">Click any 3D arc inside the stadium to inspect batter, bowler, over, phase, and shot distance.</p>
+            <div class="empty-shot-hint">
+              <strong>Delivery Inspector</strong>
+              <p class="muted">Click any 3D arc inside the stadium to inspect batter, bowler, over, phase, and shot distance.</p>
+            </div>
           </div>
         </aside>
       </div>
@@ -146,7 +181,10 @@
     <section class="charts-grid">
       <div class="card">
         <div class="card-head">
-          <h3>Team Win % &amp; Average Score</h3>
+          <div>
+            <h3>Team Win % &amp; Average Score</h3>
+            <p class="muted">Franchise win efficiency vs batting output</p>
+          </div>
           <span class="pill">Pandas + SQL</span>
         </div>
         <div class="chart-box"><canvas id="teamChart"></canvas></div>
@@ -154,15 +192,21 @@
 
       <div class="card">
         <div class="card-head">
-          <h3>Phase Run Rate (Powerplay · Middle · Death)</h3>
-          <span class="pill">Innings EDA</span>
+          <div>
+            <h3>Innings Phase Run Rate</h3>
+            <p class="muted">Powerplay (1–6) · Middle (7–15) · Death (16–20)</p>
+          </div>
+          <span class="pill">Phase EDA</span>
         </div>
         <div class="chart-box"><canvas id="phaseChart"></canvas></div>
       </div>
 
       <div class="card">
         <div class="card-head">
-          <h3>Venue Scoring &amp; Chase Win %</h3>
+          <div>
+            <h3>Venue Scoring &amp; Chase Win %</h3>
+            <p class="muted">1st innings par score vs chasing success</p>
+          </div>
           <span class="pill">Grounds</span>
         </div>
         <div class="chart-box"><canvas id="venueChart"></canvas></div>
@@ -170,10 +214,13 @@
 
       <div class="card">
         <div class="card-head">
-          <h3>Toss Decision &amp; Win Conversion</h3>
+          <div>
+            <h3>Toss Decision &amp; Win Conversion</h3>
+            <p class="muted">Captaincy preference and match outcome</p>
+          </div>
           <span class="pill">Strategy</span>
         </div>
-        <div class="chart-box"><canvas id="tossChart"></canvas></div>
+        <div class="chart-box chart-box-doughnut"><canvas id="tossChart"></canvas></div>
         <div class="toss-summary" id="tossSummary"></div>
       </div>
     </section>
@@ -182,13 +229,16 @@
     <section class="tables-grid">
       <div class="card">
         <div class="card-head">
-          <h3>Orange Cap Leaderboard</h3>
+          <div>
+            <h3>Orange Cap Leaderboard</h3>
+            <p class="muted">Top run-scorers &amp; strike rates</p>
+          </div>
           <span class="pill pill-gold">Top Batters</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Player</th><th>Team</th><th>Runs</th><th>SR</th><th>4s/6s</th></tr>
+              <tr><th>#</th><th>Player</th><th>Team</th><th>Runs</th><th>SR</th><th>4s / 6s</th></tr>
             </thead>
             <tbody id="battersTableBody"></tbody>
           </table>
@@ -197,13 +247,16 @@
 
       <div class="card">
         <div class="card-head">
-          <h3>Purple Cap Leaderboard</h3>
+          <div>
+            <h3>Purple Cap Leaderboard</h3>
+            <p class="muted">Top wicket-takers &amp; economy</p>
+          </div>
           <span class="pill pill-purple">Top Bowlers</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Player</th><th>Team</th><th>Wkts</th><th>Econ</th><th>Dot%</th></tr>
+              <tr><th>#</th><th>Player</th><th>Team</th><th>Wkts</th><th>Econ</th><th>Dot %</th></tr>
             </thead>
             <tbody id="bowlersTableBody"></tbody>
           </table>
@@ -212,13 +265,16 @@
 
       <div class="card card-full">
         <div class="card-head">
-          <h3>Franchise Standings</h3>
+          <div>
+            <h3>Franchise Standings</h3>
+            <p class="muted">SQL-aggregated points table across selected seasons</p>
+          </div>
           <span class="pill">Points Table</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Win %</th><th>Avg Score</th><th>Avg Conceded</th><th>Pts</th></tr>
+              <tr><th>#</th><th>Franchise</th><th>Played</th><th>Won</th><th>Lost</th><th>Win %</th><th>Avg Score</th><th>Avg Conceded</th><th>Pts</th></tr>
             </thead>
             <tbody id="standingsTableBody"></tbody>
           </table>

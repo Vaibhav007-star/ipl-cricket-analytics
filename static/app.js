@@ -37,12 +37,12 @@ function renderShotDetail(shot) {
   const label = shot.is_wicket ? "WICKET" : `${shot.runs} Run${shot.runs === 1 ? "" : "s"}`;
   qs("selectedShotCard").innerHTML = `
     <h4>${shot.batter} (${shot.team})</h4>
-    <p><b>Outcome:</b> ${label}</p>
-    <p><b>Bowler:</b> ${shot.bowler}</p>
-    <p><b>Over:</b> ${shot.over}.${shot.ball} (${shot.phase})</p>
-    <p><b>Season:</b> ${shot.season}</p>
-    <p><b>Distance:</b> ${shot.distance_m} m</p>
-    <p><b>Peak Height:</b> ${shot.peak_y} m</p>
+    <div class="shot-kv"><span>Outcome</span><b>${label}</b></div>
+    <div class="shot-kv"><span>Bowler</span><b>${shot.bowler}</b></div>
+    <div class="shot-kv"><span>Over</span><b>${shot.over}.${shot.ball} (${shot.phase})</b></div>
+    <div class="shot-kv"><span>Season</span><b>IPL ${shot.season}</b></div>
+    <div class="shot-kv"><span>Distance</span><b>${shot.distance_m} m</b></div>
+    <div class="shot-kv"><span>Peak Height</span><b>${shot.peak_y} m</b></div>
   `;
 }
 
@@ -105,12 +105,34 @@ async function load3DShots() {
   }
 }
 
-function upsertChart(key, canvasId, config) {
+function makeVerticalGradient(ctx, topColor, bottomColor) {
+  const grad = ctx.createLinearGradient(0, 0, 0, 280);
+  grad.addColorStop(0, topColor);
+  grad.addColorStop(1, bottomColor);
+  return grad;
+}
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "rgba(4, 8, 15, 0.94)",
+  borderColor: "rgba(255, 255, 255, 0.14)",
+  borderWidth: 1,
+  titleColor: "#f8fafc",
+  bodyColor: "#cbd5e1",
+  padding: 10,
+  cornerRadius: 10,
+};
+
+function upsertChart(key, canvasId, configBuilder) {
   if (charts[key]) {
     charts[key].destroy();
   }
   const ctx = qs(canvasId).getContext("2d");
-  charts[key] = new Chart(ctx, config);
+  charts[key] = new Chart(ctx, configBuilder(ctx));
+}
+
+function rankBadge(idx) {
+  const cls = idx < 3 ? `rank-${idx + 1}` : "";
+  return `<span class="rank-badge ${cls}">${idx + 1}</span>`;
 }
 
 async function loadChartsAndTables() {
@@ -124,7 +146,7 @@ async function loadChartsAndTables() {
   ]);
 
   const standings = standingsRes.standings;
-  upsertChart("team", "teamChart", {
+  upsertChart("team", "teamChart", (ctx) => ({
     type: "bar",
     data: {
       labels: standings.map((s) => s.short),
@@ -132,17 +154,19 @@ async function loadChartsAndTables() {
         {
           label: "Win %",
           data: standings.map((s) => s.win_pct),
-          backgroundColor: "rgba(16, 185, 129, 0.72)",
-          borderRadius: 6,
+          backgroundColor: makeVerticalGradient(ctx, "rgba(16, 185, 129, 0.85)", "rgba(16, 185, 129, 0.18)"),
+          borderRadius: 7,
           yAxisID: "y",
         },
         {
           label: "Avg Score",
           data: standings.map((s) => s.avg_score),
           type: "line",
-          borderColor: "#f59e0b",
-          backgroundColor: "#f59e0b",
-          tension: 0.3,
+          borderColor: "#fbbf24",
+          backgroundColor: "#fbbf24",
+          borderWidth: 2.5,
+          pointRadius: 3.5,
+          tension: 0.35,
           yAxisID: "y1",
         },
       ],
@@ -150,42 +174,43 @@ async function loadChartsAndTables() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#cbd5e1" } } },
+      plugins: { legend: { labels: { color: "#cbd5e1" } }, tooltip: TOOLTIP_STYLE },
       scales: {
-        x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.04)" } },
         y: { position: "left", ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } },
-        y1: { position: "right", ticks: { color: "#f59e0b" }, grid: { drawOnChartArea: false } },
+        y1: { position: "right", ticks: { color: "#fbbf24" }, grid: { drawOnChartArea: false } },
       },
     },
-  });
+  }));
 
   const phases = phasesRes.phases;
-  upsertChart("phase", "phaseChart", {
+  upsertChart("phase", "phaseChart", () => ({
     type: "bar",
     data: {
       labels: phases.map((p) => p.phase),
       datasets: [
         {
-          label: "Run Rate",
+          label: "Run Rate (RPO)",
           data: phases.map((p) => p.run_rate),
-          backgroundColor: ["#38bdf8", "#10b981", "#f59e0b"],
-          borderRadius: 8,
+          backgroundColor: ["rgba(56, 189, 248, 0.8)", "rgba(16, 185, 129, 0.8)", "rgba(245, 158, 11, 0.85)"],
+          borderRadius: 10,
+          barPercentage: 0.55,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP_STYLE },
       scales: {
         x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
-        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
+        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } },
       },
     },
-  });
+  }));
 
   const venues = venuesRes.venues;
-  upsertChart("venue", "venueChart", {
+  upsertChart("venue", "venueChart", () => ({
     type: "bar",
     data: {
       labels: venues.map((v) => v.city),
@@ -193,13 +218,13 @@ async function loadChartsAndTables() {
         {
           label: "Avg 1st Inn",
           data: venues.map((v) => v.avg_1st_score),
-          backgroundColor: "rgba(56, 189, 248, 0.75)",
+          backgroundColor: "rgba(56, 189, 248, 0.78)",
           borderRadius: 6,
         },
         {
           label: "Chase Win %",
           data: venues.map((v) => v.chase_win_pct),
-          backgroundColor: "rgba(245, 158, 11, 0.75)",
+          backgroundColor: "rgba(245, 158, 11, 0.82)",
           borderRadius: 6,
         },
       ],
@@ -207,15 +232,15 @@ async function loadChartsAndTables() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#cbd5e1" } } },
+      plugins: { legend: { labels: { color: "#cbd5e1" } }, tooltip: TOOLTIP_STYLE },
       scales: {
         x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
-        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" } },
+        y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.05)" } },
       },
     },
-  });
+  }));
 
-  upsertChart("toss", "tossChart", {
+  upsertChart("toss", "tossChart", () => ({
     type: "doughnut",
     data: {
       labels: ["Chose to Field", "Chose to Bat"],
@@ -223,41 +248,43 @@ async function loadChartsAndTables() {
         {
           data: [tossRes.field_count, tossRes.bat_count],
           backgroundColor: ["#10b981", "#f59e0b"],
-          borderColor: "#0d1923",
-          borderWidth: 3,
+          borderColor: "#0a121d",
+          borderWidth: 4,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: "66%",
-      plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } },
+      cutout: "68%",
+      plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } }, tooltip: TOOLTIP_STYLE },
     },
-  });
+  }));
   qs("tossSummary").innerHTML = `
     <span>Field Win%: <b>${tossRes.field_win_pct}%</b></span>
     <span>Bat Win%: <b>${tossRes.bat_win_pct}%</b></span>
-    <span>Overall Toss->Win: <b>${tossRes.toss_win_match_win_pct}%</b></span>
+    <span>Toss -> Win: <b>${tossRes.toss_win_match_win_pct}%</b></span>
   `;
 
   qs("battersTableBody").innerHTML = battersRes.batters
     .map(
-      (b) => `<tr>
+      (b, i) => `<tr>
+        <td>${rankBadge(i)}</td>
         <td><b>${b.batter}</b></td>
-        <td>${b.team_short}</td>
+        <td><span class="team-pill">${b.team_short}</span></td>
         <td><b>${b.runs}</b></td>
         <td>${b.strike_rate}</td>
-        <td>${b.fours}/${b.sixes}</td>
+        <td>${b.fours} / ${b.sixes}</td>
       </tr>`
     )
     .join("");
 
   qs("bowlersTableBody").innerHTML = bowlersRes.bowlers
     .map(
-      (b) => `<tr>
+      (b, i) => `<tr>
+        <td>${rankBadge(i)}</td>
         <td><b>${b.bowler}</b></td>
-        <td>${b.team_short}</td>
+        <td><span class="team-pill">${b.team_short}</span></td>
         <td><b>${b.wickets}</b></td>
         <td>${b.economy}</td>
         <td>${b.dot_pct}%</td>
@@ -267,12 +294,18 @@ async function loadChartsAndTables() {
 
   qs("standingsTableBody").innerHTML = standings
     .map(
-      (s) => `<tr>
+      (s, i) => `<tr>
+        <td>${rankBadge(i)}</td>
         <td><b>${s.team}</b></td>
         <td>${s.played}</td>
         <td>${s.won}</td>
         <td>${s.lost}</td>
-        <td>${s.win_pct}%</td>
+        <td>
+          <div class="win-bar-wrap">
+            <div class="win-bar-track"><div class="win-bar-fill" style="width: ${s.win_pct}%"></div></div>
+            <span>${s.win_pct}%</span>
+          </div>
+        </td>
         <td>${s.avg_score}</td>
         <td>${s.avg_conceded}</td>
         <td><b>${s.points}</b></td>
@@ -338,6 +371,7 @@ function bindUI() {
   });
 
   qs("btnCamBroadcast").addEventListener("click", () => stadium?.setCameraPreset("broadcast"));
+  qs("btnCamBowler").addEventListener("click", () => stadium?.setCameraPreset("bowler"));
   qs("btnCamAerial").addEventListener("click", () => stadium?.setCameraPreset("aerial"));
   qs("btnReplay3d").addEventListener("click", () => stadium?.replay());
   qs("btnAutoRotate").addEventListener("click", (e) => {
