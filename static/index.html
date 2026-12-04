@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPL Cricket Analytics — 3D Stadium & EDA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">IPL</div>
+      <div>
+        <h1>IPL Cricket Analytics</h1>
+        <p class="subtitle">Python · Pandas · SQLite EDA · Interactive 3D Stadium</p>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label class="filter-group">
+        <span>Season</span>
+        <select id="seasonFilter">
+          <option value="">All Seasons (2022–2025)</option>
+        </select>
+      </label>
+      <label class="filter-group">
+        <span>Team</span>
+        <select id="teamFilter">
+          <option value="">All 10 Franchises</option>
+        </select>
+      </label>
+      <button id="resetFiltersBtn" class="btn btn-ghost">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Ribbon -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">Matches Played</span>
+        <strong class="kpi-value" id="kpiMatches">—</strong>
+        <span class="kpi-sub">Avg 1st Inn: <b id="kpiAvg1st">—</b></span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Runs</span>
+        <strong class="kpi-value" id="kpiRuns">—</strong>
+        <span class="kpi-sub">Highest Score: <b id="kpiHighest">—</b></span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Boundaries</span>
+        <strong class="kpi-value"><span id="kpiSixes">—</span> <small>6s</small> · <span id="kpiFours">—</span> <small>4s</small></strong>
+        <span class="kpi-sub">Total Wickets: <b id="kpiWickets">—</b></span>
+      </div>
+      <div class="kpi-card kpi-orange">
+        <span class="kpi-label">Orange Cap Leader</span>
+        <strong class="kpi-value" id="kpiOrangePlayer">—</strong>
+        <span class="kpi-sub"><b id="kpiOrangeRuns">—</b> Runs</span>
+      </div>
+      <div class="kpi-card kpi-purple">
+        <span class="kpi-label">Purple Cap Leader</span>
+        <strong class="kpi-value" id="kpiPurplePlayer">—</strong>
+        <span class="kpi-sub"><b id="kpiPurpleWkts">—</b> Wickets</span>
+      </div>
+    </section>
+
+    <!-- 3D Stadium Wagon Wheel Section -->
+    <section class="card stadium-section">
+      <div class="section-header">
+        <div>
+          <span class="pill pill-gold">3D Interactive View</span>
+          <h2>3D Stadium Wagon Wheel &amp; Shot Trajectory</h2>
+          <p class="muted">Drag to orbit · Scroll to zoom · Hover or click any trajectory arc to inspect the delivery</p>
+        </div>
+        <div class="stadium-controls">
+          <select id="batter3dFilter" aria-label="Batter filter for 3D view">
+            <option value="">All Batters (Top Shots)</option>
+          </select>
+          <select id="outcome3dFilter" aria-label="Shot outcome filter">
+            <option value="boundaries">Boundaries (4s &amp; 6s)</option>
+            <option value="sixes">Sixes Only (6s)</option>
+            <option value="fours">Fours Only (4s)</option>
+            <option value="wickets">Wickets Only</option>
+            <option value="all">All Deliveries</option>
+          </select>
+          <button id="btnCamBroadcast" class="btn btn-sm">Broadcast</button>
+          <button id="btnCamAerial" class="btn btn-sm">Aerial</button>
+          <button id="btnReplay3d" class="btn btn-sm btn-primary">Replay</button>
+          <button id="btnAutoRotate" class="btn btn-sm active">Auto-Orbit</button>
+        </div>
+      </div>
+
+      <div class="stadium-layout">
+        <div class="canvas-wrap">
+          <div id="stadium3dCanvas"></div>
+          <div id="shotTooltip" class="shot-tooltip hidden"></div>
+          <div class="legend-bar">
+            <span><i class="dot dot-six"></i> Six (6)</span>
+            <span><i class="dot dot-four"></i> Four (4)</span>
+            <span><i class="dot dot-run"></i> 1–3 Runs</span>
+            <span><i class="dot dot-wicket"></i> Wicket</span>
+          </div>
+        </div>
+        <aside class="stadium-sidebar">
+          <h3>Shot Telemetry</h3>
+          <div class="telemetry-stats">
+            <div class="tele-box">
+              <span>Displayed</span>
+              <strong id="teleTotal">0</strong>
+            </div>
+            <div class="tele-box">
+              <span>Sixes</span>
+              <strong class="text-gold" id="teleSixes">0</strong>
+            </div>
+            <div class="tele-box">
+              <span>Fours</span>
+              <strong class="text-cyan" id="teleFours">0</strong>
+            </div>
+            <div class="tele-box">
+              <span>Wickets</span>
+              <strong class="text-red" id="teleWickets">0</strong>
+            </div>
+          </div>
+          <div id="selectedShotCard" class="selected-shot-card">
+            <p class="muted">Click any 3D arc inside the stadium to inspect batter, bowler, over, phase, and shot distance.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- EDA Charts Grid -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-head">
+          <h3>Team Win % &amp; Average Score</h3>
+          <span class="pill">Pandas + SQL</span>
+        </div>
+        <div class="chart-box"><canvas id="teamChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Phase Run Rate (Powerplay · Middle · Death)</h3>
+          <span class="pill">Innings EDA</span>
+        </div>
+        <div class="chart-box"><canvas id="phaseChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Venue Scoring &amp; Chase Win %</h3>
+          <span class="pill">Grounds</span>
+        </div>
+        <div class="chart-box"><canvas id="venueChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Toss Decision &amp; Win Conversion</h3>
+          <span class="pill">Strategy</span>
+        </div>
+        <div class="chart-box"><canvas id="tossChart"></canvas></div>
+        <div class="toss-summary" id="tossSummary"></div>
+      </div>
+    </section>
+
+    <!-- Leaderboards & Points Table -->
+    <section class="tables-grid">
+      <div class="card">
+        <div class="card-head">
+          <h3>Orange Cap Leaderboard</h3>
+          <span class="pill pill-gold">Top Batters</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Player</th><th>Team</th><th>Runs</th><th>SR</th><th>4s/6s</th></tr>
+            </thead>
+            <tbody id="battersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Purple Cap Leaderboard</h3>
+          <span class="pill pill-purple">Top Bowlers</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Player</th><th>Team</th><th>Wkts</th><th>Econ</th><th>Dot%</th></tr>
+            </thead>
+            <tbody id="bowlersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card card-full">
+        <div class="card-head">
+          <h3>Franchise Standings</h3>
+          <span class="pill">Points Table</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Win %</th><th>Avg Score</th><th>Avg Conceded</th><th>Pts</th></tr>
+            </thead>
+            <tbody id="standingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive SQL Explorer -->
+    <section class="card sql-section">
+      <div class="section-header">
+        <div>
+          <span class="pill">SQLite Engine</span>
+          <h2>Interactive SQL Analytics Explorer</h2>
+          <p class="muted">Run read-only <code>SELECT</code> queries directly against <code>matches</code> and <code>deliveries</code> tables.</p>
+        </div>
+        <div class="sql-presets">
+          <button class="btn btn-sm sql-preset" data-sql="SELECT batter, batting_team, SUM(batsman_runs) AS runs, SUM(CASE WHEN batsman_runs = 6 THEN 1 ELSE 0 END) AS sixes FROM deliveries GROUP BY batter, batting_team ORDER BY sixes DESC LIMIT 10">Top 6-Hitters</button>
+          <button class="btn btn-sm sql-preset" data-sql="SELECT bowler, bowling_team, SUM(is_wicket) AS death_wkts, ROUND(SUM(total_runs) * 6.0 / COUNT(*), 2) AS death_econ FROM deliveries WHERE phase = 'Death' GROUP BY bowler, bowling_team HAVING COUNT(*) >= 60 ORDER BY death_wkts DESC LIMIT 10">Death Bowlers</button>
+          <button class="btn btn-sm sql-preset" data-sql="SELECT venue, COUNT(*) AS matches, ROUND(AVG(team1_score), 1) AS avg_1st, ROUND(AVG(team2_score), 1) AS avg_2nd FROM matches GROUP BY venue ORDER BY avg_1st DESC">Venue Averages</button>
+          <button class="btn btn-sm sql-preset" data-sql="SELECT season, COUNT(*) AS matches, MAX(team1_score) AS max_1st, MAX(team2_score) AS max_2nd FROM matches GROUP BY season ORDER BY season DESC">Season Summary</button>
+        </div>
+      </div>
+
+      <div class="sql-editor-row">
+        <textarea id="sqlInput" rows="3" spellcheck="false">SELECT batter, batting_team, SUM(batsman_runs) AS runs, SUM(CASE WHEN batsman_runs = 6 THEN 1 ELSE 0 END) AS sixes FROM deliveries GROUP BY batter, batting_team ORDER BY sixes DESC LIMIT 10</textarea>
+        <button id="runSqlBtn" class="btn btn-primary">Run Query</button>
+      </div>
+      <div id="sqlError" class="sql-error hidden"></div>
+      <div class="table-wrap sql-result-wrap">
+        <table id="sqlResultTable">
+          <thead id="sqlResultHead"></thead>
+          <tbody id="sqlResultBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
