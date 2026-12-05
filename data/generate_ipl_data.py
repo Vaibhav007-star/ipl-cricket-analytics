@@ -37,6 +37,11 @@ TEAM_SHORT = {
     "Punjab Kings": "PBKS",
     "Gujarat Titans": "GT",
     "Lucknow Super Giants": "LSG",
+    "Rising Pune Supergiant": "RPS",
+    "Deccan Chargers": "DCG",
+    "Gujarat Lions": "GL",
+    "Pune Warriors": "PW",
+    "Kochi Tuskers Kerala": "KTK",
 }
 
 VENUES = [
@@ -286,9 +291,13 @@ def build_database(force: bool = False) -> Path:
     if DB_PATH.exists() and not force:
         return DB_PATH
 
-    matches_df, deliveries_df = generate_dataset()
-    matches_df.to_csv(MATCHES_CSV, index=False)
-    deliveries_df.to_csv(DELIVERIES_CSV, index=False)
+    if MATCHES_CSV.exists() and DELIVERIES_CSV.exists() and not force:
+        matches_df = pd.read_csv(MATCHES_CSV)
+        deliveries_df = pd.read_csv(DELIVERIES_CSV)
+    else:
+        matches_df, deliveries_df = generate_dataset()
+        matches_df.to_csv(MATCHES_CSV, index=False)
+        deliveries_df.to_csv(DELIVERIES_CSV, index=False)
 
     with sqlite3.connect(DB_PATH) as conn:
         matches_df.to_sql("matches", conn, if_exists="replace", index=False)

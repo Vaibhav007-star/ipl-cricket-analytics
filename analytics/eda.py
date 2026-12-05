@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import math
 import re
 import sqlite3
@@ -26,13 +27,20 @@ def _get_conn(db_path: Path = DB_PATH) -> sqlite3.Connection:
     return conn
 
 
-def _load_frames(
+@lru_cache(maxsize=32)
+def _load_frames_cached(
     season: int | None = None,
     team: str | None = None,
-    db_path: Path = DB_PATH,
+    db_path_str: str = str(DB_PATH),
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Load matches and deliveries from SQLite with optional season/team filters."""
+    """Load matches and deliveries from SQLite with optional season/team filters (cached)."""
+    db_path = Path(db_path_str)
     with _get_conn(db_path) as conn:
+        if season is None and not team:
+            matches = pd.read_sql_query("SELECT * FROM matches", conn)
+            deliveries = pd.read_sql_query("SELECT * FROM deliveries", conn)
+            return matches, deliveries
+
         m_clauses = []
         m_params: list[Any] = []
         if season is not None:
@@ -62,6 +70,14 @@ def _load_frames(
             ]
 
     return matches, deliveries
+
+
+def _load_frames(
+    season: int | None = None,
+    team: str | None = None,
+    db_path: Path = DB_PATH,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    return _load_frames_cached(season=season, team=team, db_path_str=str(db_path))
 
 
 def get_filter_options(db_path: Path = DB_PATH) -> dict[str, Any]:
